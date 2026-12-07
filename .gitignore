@@ -1,0 +1,13 @@
+# Simulink modeli koddan kurulur (adim2_model_olustur.m)
+*.slx
+*.slxc
+slprj/
+
+# Simulasyon kayitlari ve videolar (calistirinca yeniden uretilir)
+*.mat
+*.mp4
+
+# MATLAB gecici dosyalari
+*.asv
+*.autosave
+*.m~

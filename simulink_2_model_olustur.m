@@ -1,5 +1,12 @@
-function mdl = adim2_model_olustur()
-%ADIM2_MODEL_OLUSTUR  "fabrika_adim2.slx" Simulink modelini sifirdan kurar.
+function mdl = simulink_2_model_olustur()
+% ==========================================================================
+% DOSYA    : simulink_2_model_olustur.m
+% GRUP     : SIMULINK (ADIM 2 ve 4)  (2/6)
+% GOREVI   : fabrika_adim2.slx Simulink modelini koddan blok blok kurar: 3 robot alt sistemi,
+%            konveyor, Stateflow hat yoneticisi, guvenlik zinciri ve kayit bloklari.
+% KULLANAN : simulink_3_calistir, PROJE_CALISTIR (SECIM 6)
+% ==========================================================================
+%SIMULINK_2_MODEL_OLUSTUR  "fabrika_adim2.slx" Simulink modelini sifirdan kurar.
 %
 %   Ust seviye:
 %     [Hat Yoneticisi (Stateflow)] --hedefX--> [Konveyor] --x, v--> geri
@@ -15,7 +22,7 @@ function mdl = adim2_model_olustur()
 %           |               +---------------------- q ------------------------+
 %           +-- basla (Stateflow)
 %
-%   Gerekli degiskenler: adim2_hazirlik.m olusturur.
+%   Gerekli degiskenler: simulink_1_hazirlik.m olusturur.
 
 % NEDEN: Modeli fareyle cizmek yerine koddan kuruyoruz. Boylece model her zaman
 % kodla birebir ayni olur, tekrar uretilebilir ve hangi blogun neden orada
@@ -30,7 +37,7 @@ load_system('sflib');
 
 % NEDEN: Sabit adimli ode4 (Runge-Kutta 4). Dijital kontrolcu 10 ms'de bir calistigi
 % icin sabit adim gerekli; ode4 bu adimda hem kararli hem yeterince dogru.
-% Adim ve bitis suresi adim2_hazirlik'taki SIM yapisindan okunur.
+% Adim ve bitis suresi simulink_1_hazirlik'taki SIM yapisindan okunur.
 set_param(mdl, 'SolverType', 'Fixed-step', 'Solver', 'ode4', 'FixedStep', 'SIM.adim', ...
           'StopTime', 'SIM.bitis', 'SaveTime', 'off', 'SaveOutput', 'off', ...
           'ReturnWorkspaceOutputs', 'on');
@@ -150,7 +157,7 @@ cikislar = {'q', 'qd', 'tau', 'q_ref', 'yuk', 'olay', 'tutucu', 'bitti'};
 for k = 1:numel(cikislar)
     add_block('simulink/Sinks/Out1', [sub '/' cikislar{k}], 'Position', [1180 30 + 45*k 1210 44 + 45*k]);
 end
-% Saat ve robot programi (adim2_hazirlik'in urettigi prog1/2/3 tablosu).
+% Saat ve robot programi (simulink_1_hazirlik'in urettigi prog1/2/3 tablosu).
 add_block('simulink/Sources/Clock', [sub '/Saat'], 'Position', [20 160 50 180]);
 add_block('simulink/Sources/Constant', [sub '/Robot Programi'], 'Value', sprintf('prog%d', i), ...
           'Position', [20 220 90 250]);
@@ -172,7 +179,7 @@ add_block('simulink/Math Operations/Sum', [sub '/Hata'], 'Inputs', '+-', 'Positi
 add_block('simulink/Continuous/Integrator', [sub '/Hata Integrali'], 'Position', [470 25 500 55]);
 
 % Kontrolcu
-% Kontrolcu: torku hesaplar (robot_kontrol.m). Tork Siniri motorun verebilecegi
+% Kontrolcu: torku hesaplar (simulink_5_kontrolcu.m). Tork Siniri motorun verebilecegi
 % en buyuk torku asmasini engeller.
 mfBlok([sub '/Kontrolcu'], [560 70 700 330], kontrolKodu());
 add_block('simulink/Discontinuities/Saturation', [sub '/Tork Siniri'], ...
@@ -545,9 +552,9 @@ function k = kontrolKodu()
 k = strjoin({
 'function tau = kontrolcu(q, qd, q_ref, qd_ref, qdd_ref, e_int, yuk, secim)'
 '% secim = 1: PID + yercekimi kompanzasyonu,  secim = 2: hesaplanmis tork'
-'coder.extrinsic(''robot_kontrol'');'
+'coder.extrinsic(''simulink_5_kontrolcu'');'
 'tau = zeros(6,1);'
-'tau = robot_kontrol(q, qd, q_ref, qd_ref, qdd_ref, e_int, yuk, secim);'
+'tau = simulink_5_kontrolcu(q, qd, q_ref, qd_ref, qdd_ref, e_int, yuk, secim);'
 }, newline);
 end
 
@@ -555,8 +562,8 @@ function k = dinamikKodu()
 k = strjoin({
 'function qdd = robot_dinamigi(q, qd, tau, yuk)'
 '% M(q)qdd + C(q,qd)qd + G(q) = tau - B qd   ->   qdd'
-'coder.extrinsic(''robot_dinamik'');'
+'coder.extrinsic(''simulink_4_robot_dinamigi'');'
 'qdd = zeros(6,1);'
-'qdd = robot_dinamik(q, qd, tau, yuk);'
+'qdd = simulink_4_robot_dinamigi(q, qd, tau, yuk);'
 }, newline);
 end

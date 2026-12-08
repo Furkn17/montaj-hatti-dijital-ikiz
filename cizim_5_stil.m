@@ -1,5 +1,11 @@
-function s = mesh_stil(renk, yumusak)
-%MESH_STIL  Tum 3B parcalar icin ortak malzeme / isik ayarlari.
+function s = cizim_5_stil(renk, yumusak)
+% ==========================================================================
+% DOSYA    : cizim_5_stil.m
+% GRUP     : CIZIM ARACLARI  (5/5)
+% GOREVI   : Tum 3B parcalara ortak renk, isik ve parlaklik ayari.
+% KULLANAN : Tum cizim_* ve dunya_* dosyalari
+% ==========================================================================
+%CIZIM_5_STIL  Tum 3B parcalar icin ortak malzeme / isik ayarlari.
 % NEDEN: Butun 3B parcalarin isik ve malzeme ayarlari ayni olsun, sahne
 % tutarli gorunsun diye bu ayarlari tek bir fonksiyonda topladik.
 if nargin < 2, yumusak = true; end

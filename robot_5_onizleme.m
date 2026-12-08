@@ -1,3 +1,9 @@
+% ==========================================================================
+% DOSYA    : robot_5_onizleme.m
+% GRUP     : ROBOT  (5/5)
+% GOREVI   : Tek robotu yakindan gosterir; eklemleri durdurulana kadar oynatir (SECIM 5).
+% KULLANAN : PROJE_CALISTIR (SECIM 5)
+% ==========================================================================
 %% ROBOT ONIZLEME - Tek robotu yakindan inceleme (rapor ekran goruntuleri icin)
 % Robotu kaidesiyle birlikte cizer ve 6 eklemi sirayla hareket ettirir.
 % Boylece her eklemin nerede oldugunu ve nasil dondugunu gorebilirsin.
@@ -10,7 +16,7 @@ if ~exist('VIDEO_KAYDET', 'var'), VIDEO_KAYDET = false; end   % true: robot_oniz
 
 % NEDEN: Sunumda robotun tasarimini anlatirken tek robotu fabrikadan bagimsiz,
 % yakindan gostermek icin ayri bir sahne kuruyoruz.
-[robot, dh] = robot_olustur();
+[robot, dh] = robot_1_model();
 fig = figure('Name', 'Robot önizleme', 'Color', [0.93 0.94 0.96], 'Position', [100 60 950 850]);
 % Esit eksen olcegi (robot basik gorunmesin), eksenler gizli, sabit kamera acisi.
 ax = axes('Parent', fig); hold(ax, 'on'); axis(ax, 'equal'); axis(ax, 'off');
@@ -18,13 +24,13 @@ xlim(ax, [-1.3 1.6]); ylim(ax, [-1.3 1.3]); zlim(ax, [-0.31 1.9]);
 view(ax, -38, 18);
 
 % Zemin, kaide, robotun kendisi ve ucundaki kucuk bir tutucu.
-zS = mesh_stil([0.62 0.64 0.66], false);
+zS = cizim_5_stil([0.62 0.64 0.66], false);
 patch('Parent', ax, 'XData', [-1.3 1.6 1.6 -1.3], 'YData', [-1.3 -1.3 1.3 1.3], ...
       'ZData', -0.30*ones(1,4), zS{:});
-mesh_kutu(ax, [0 0 -0.15], [0.5 0.5 0.3], [0.30 0.31 0.33]);
-g = robot_gorsel_olustur(ax, eye(4), dh, []);
-mesh_silindir(g.arac, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, [0.74 0.76 0.79]);
-mesh_kutu(g.arac, [0 0 -0.105], [0.09 0.22 0.06], [0.24 0.25 0.27]);
+cizim_1_kutu(ax, [0 0 -0.15], [0.5 0.5 0.3], [0.30 0.31 0.33]);
+g = robot_3_gorsel_olustur(ax, eye(4), dh, []);
+cizim_2_silindir(g.arac, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, [0.74 0.76 0.79]);
+cizim_1_kutu(g.arac, [0 0 -0.105], [0.09 0.22 0.06], [0.24 0.25 0.27]);
 % Iki isik: biri ana isik, digeri golgeli tarafi hafif aydinlatan dolgu isigi.
 light(ax, 'Position', [3 -5 6], 'Style', 'infinite');
 light(ax, 'Position', [-3 4 4], 'Style', 'infinite', 'Color', [0.45 0.48 0.55]);
@@ -34,7 +40,7 @@ light(ax, 'Position', [-3 4 4], 'Style', 'infinite', 'Color', [0.45 0.48 0.55]);
 qHazir = deg2rad([0 90 0 0 -90 0]);
 % Her eklem ne kadar sallansin: eklemin hareket araligina ve gorunurluge gore secildi.
 genlik = deg2rad([60 35 40 90 60 120]);   % her eklemin salinim genligi
-robot_gorsel_guncelle(robot, g, qHazir);
+robot_4_gorsel_guncelle(robot, g, qHazir);
 title(ax, 'Kendi tasarımımız: 6 eksenli endüstriyel robot', 'FontSize', 14);
 if VIDEO_KAYDET
     % Video kaydi: LinkedIn ve sunum yedegi icin animasyonu mp4 olarak yaziyoruz.
@@ -73,7 +79,7 @@ try
                     q = q + 0.6 * genlik .* sin(t + faz);
                     baslik = 'Tüm eklemler birlikte';
                 end
-                robot_gorsel_guncelle(robot, g, q);
+                robot_4_gorsel_guncelle(robot, g, q);
                 title(ax, baslik, 'FontSize', 14);
                 drawnow;
                 if VIDEO_KAYDET && devam()
@@ -107,7 +113,7 @@ if isvalid(fig)
     if isequal(getappdata(fig, 'dur'), 'kapat')
         delete(fig);
     else
-        robot_gorsel_guncelle(robot, g, qHazir);
+        robot_4_gorsel_guncelle(robot, g, qHazir);
         title(ax, 'Kendi tasarımımız: 6 eksenli endüstriyel robot', 'FontSize', 14);
     end
 end

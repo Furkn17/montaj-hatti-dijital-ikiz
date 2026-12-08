@@ -40,7 +40,7 @@ Robotlar hazır bir modelden alınmamıştır. Denavit–Hartenberg parametreler
 
 `VIDEO = true` yapılırsa seçilen senaryonun animasyonu `.mp4` olarak kaydedilir.
 
-> Simulink modeli (`fabrika_adim2.slx`) depoda yoktur. `adim2_model_olustur.m` scripti modeli her çalıştırmada blok blok sıfırdan kurar.
+> Simulink modeli (`fabrika_adim2.slx`) depoda yoktur. `simulink_2_model_olustur.m` dosyası modeli her çalıştırmada blok blok sıfırdan kurar.
 
 ## Gereksinimler
 
@@ -91,24 +91,28 @@ Hat çevrim süresi 55,5 s'den yaklaşık 64 s'ye çıkar.
 
 ## Dosyalar
 
-| Dosya | Görevi |
-|---|---|
-| `PROJE_CALISTIR.m` | Tüm senaryoların tek giriş noktası |
-| `fabrika_adim1.m` | Adım 1: ters kinematik, hareket planı, zaman çizelgesi |
-| `fabrika_sahne_oynat.m` | 3B sahne, canlı kamera, kalite analizi paneli, güvenlik görselleri, bilgi paneli |
-| `adim2_calistir.m` | Adım 2–4: Simulink simülasyonu, karşılaştırma ve rapor grafikleri |
-| `adim2_hazirlik.m` | Robot programları, konveyör, kontrol ve güvenlik parametreleri |
-| `adim2_model_olustur.m` | Simulink modelini (alt sistemler, Stateflow şemaları, kayıt) koddan kurar |
-| `robot_olustur.m` | Robotun DH modeli, kütleleri ve ataletleri (`rigidBodyTree`) |
-| `robot_modelleri.m` | Boş ve kapı taşıyan (yüklü) robot modelleri |
-| `robot_dinamik.m` | İleri dinamik (Simulink "Robot Dinamiği" bloğu) |
-| `robot_kontrol.m`, `kontrol_parametreleri.m` | PID + G ve hesaplanmış tork kontrolcüleri, kazançlar, tork sınırları |
-| `kalite_analiz.m` | Görüntü işleme ile kapı ve kaynak kontrolü |
-| `robot_gorsel_olustur.m`, `robot_gorsel_guncelle.m` | Detaylı 3B robot gövdesi |
-| `araba_olustur.m`, `kapi_olustur.m`, `kapi_profili.m` | SUV gövdesi ve kapı |
-| `fabrika_ortam_olustur.m`, `insan_olustur.m` | Fabrika ortamı (konveyör, çitler, dolaplar, ışık kuleleri, ışık perdesi) ve operatör |
-| `mesh_*.m` | 3B çizim yardımcıları (silindir, kutu, ekstrüzyon, kapsül, malzeme) |
-| `robot_onizleme.m` | Tek robotu yakından gösterir |
+Dosya adları `grup_sıra_ad` biçimindedir; MATLAB'in Current Folder penceresinde aynı gruptaki dosyalar alt alta sıralanır. Her dosyanın başında grubunu, görevini ve onu kullanan dosyaları anlatan bir başlık vardır.
+
+| Grup | Dosya | Görevi |
+|---|---|---|
+| Başlangıç | `PROJE_CALISTIR.m` | Tüm senaryoların tek giriş noktası |
+| Dünya | `dunya_1_fabrika_ortam.m` | Fabrika ortamı: zemin, konveyör, çitler, ışık perdesi, dolaplar, ışık kuleleri, kapı rafı |
+| | `dunya_2_araba.m` | SUV gövdesi |
+| | `dunya_3_kapi.m`, `dunya_4_kapi_profili.m` | Taşınan kapı ve kapının şekli |
+| | `dunya_5_operator.m` | Güvenlik senaryosundaki bakım operatörü |
+| | `dunya_6_sahne_oynat.m` | 3B sahne ve animasyon: canlı kamera, kalite analizi paneli, güvenlik görselleri, bilgi paneli |
+| Çizim araçları | `cizim_1_kutu.m` … `cizim_5_stil.m` | Kutu, silindir, ekstrüzyon, kapsül ve malzeme ayarı |
+| Robot | `robot_1_model.m` | Robotun DH modeli, kütleleri ve ataletleri (`rigidBodyTree`) |
+| | `robot_2_yuklu_modeller.m` | Boş ve 15 kg kapı taşıyan robot modelleri |
+| | `robot_3_gorsel_olustur.m`, `robot_4_gorsel_guncelle.m` | Detaylı 3B robot gövdesi ve her karede güncellenmesi |
+| | `robot_5_onizleme.m` | Tek robotu yakından gösterir |
+| Kinematik (Adım 1) | `kinematik_1_hat_plani.m` | Ters kinematik, düz çizgi yollar, hattın zaman çizelgesi |
+| Simulink (Adım 2 ve 4) | `simulink_1_hazirlik.m` | Robot programları, konveyör, güvenlik ve simülasyon parametreleri |
+| | `simulink_2_model_olustur.m` | Simulink modelini (alt sistemler, Stateflow şemaları, güvenlik zinciri, kayıt) koddan kurar |
+| | `simulink_3_calistir.m` | Simülasyonu iki kontrolcüyle çalıştırır, tablo ve grafikleri üretir |
+| | `simulink_4_robot_dinamigi.m` | İleri dinamik (Simulink "Robot Dinamiği" bloğu) |
+| | `simulink_5_kontrolcu.m`, `simulink_6_kontrol_parametreleri.m` | PID + G ve hesaplanmış tork kontrolcüleri, kazançlar, tork sınırları |
+| Görüntü işleme (Adım 3) | `goruntu_1_kalite_analiz.m` | Kamera fotoğrafında kapı ve kaynak kontrolü |
 
 ## Lisans
 

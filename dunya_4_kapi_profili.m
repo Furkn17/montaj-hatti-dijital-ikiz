@@ -1,5 +1,11 @@
-function [kapi, cam, ustZ] = kapi_profili()
-%KAPI_PROFILI  Sol on kapinin yan profili (araba cercevesinde x-z, metre).
+function [kapi, cam, ustZ] = dunya_4_kapi_profili()
+% ==========================================================================
+% DOSYA    : dunya_4_kapi_profili.m
+% GRUP     : DUNYA  (4/6)
+% GOREVI   : Kapinin seklini (yan profil koordinatlari) tek bir yerde tanimlar.
+% KULLANAN : dunya_2_araba, dunya_3_kapi, kinematik_1_hat_plani
+% ==========================================================================
+%DUNYA_4_KAPI_PROFILI  Sol on kapinin yan profili (araba cercevesinde x-z, metre).
 %   kapi : kapi dis hatti     cam : kapi cami     ustZ : tutma noktasinin yuksekligi
 % NEDEN: Kapinin seklini tek bir yerde tanimliyoruz. Hem arabadaki kapi boslugu
 % hem robotun tasidigi kapi ayni profilden cizilsin, birebir otursun diye.

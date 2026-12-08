@@ -1,13 +1,20 @@
+% ==========================================================================
+% DOSYA    : simulink_3_calistir.m
+% GRUP     : SIMULINK (ADIM 2 ve 4)  (3/6)
+% GOREVI   : Simulink modelini iki kontrolcuyle calistirir, sonuc tablosunu ve grafikleri
+%            uretir, fiziksel sonucu 3B sahnede oynatir.
+% KULLANAN : PROJE_CALISTIR (SECIM 3, 4)
+% ==========================================================================
 %% ADIM 2 - Simulink fizik modelini kur, calistir, karsilastir ve oynat
 % -------------------------------------------------------------------------
-%  1) adim2_hazirlik      : robot programlari ve parametreler
-%  2) adim2_model_olustur : fabrika_adim2.slx modelini sifirdan kurar
+%  1) simulink_1_hazirlik      : robot programlari ve parametreler
+%  2) simulink_2_model_olustur : fabrika_adim2.slx modelini sifirdan kurar
 %  3) Model iki kontrolcuyle calistirilir:
 %        1 = PID + yercekimi kompanzasyonu
 %        2 = Hesaplanmis tork (ters dinamik kontrol)
 %  4) Takip hatasi, tork, enerji ve cevrim suresi karsilastirilir
 %  5) Secilen kontrolcunun FIZIKSEL simulasyon sonucu 3B sahnede oynatilir
-% Not: Once fabrika_adim1 en az bir kez calistirilmis olmali.
+% Not: Once kinematik_1_hat_plani en az bir kez calistirilmis olmali.
 % -------------------------------------------------------------------------
 % Ayarlar PROJE_CALISTIR.m'den gelebilir; gelmezse asagidaki varsayilanlar kullanilir.
 % NEDEN: Onceki calismadan kalan degiskenler sonucu bozmasin diye temizliyoruz,
@@ -24,25 +31,25 @@ if ~exist('VIDEO_KAYDET', 'var'),       VIDEO_KAYDET = false;      end  % true: 
 if ~exist('GUVENLIK_SENARYOSU', 'var'), GUVENLIK_SENARYOSU = true; end  % operator Robot 2 hucresine girer
 
 % Robot programlarini ve model parametrelerini hazirla (Simulink bunlari okur).
-adim2_hazirlik;
+simulink_1_hazirlik;
 
 kontrolAd = {'PID + yerçekimi kompanzasyonu', 'Hesaplanmış tork'};
 % NEDEN: Projenin ana sorusu iki kontrolcuden hangisinin daha iyi oldugu.
 % Ayni hatti ayni kosullarda iki kez calistirip sonuclari karsilastiriyoruz.
 if KARSILASTIR, liste = [1 2]; else, liste = OYNAT_KONTROLCU; end
 % Sonuclari analiz ederken uc noktasi konumunu hesaplamak icin robot modeli.
-[robotK, ~] = robot_olustur();
+[robotK, ~] = robot_1_model();
 if SIMULE_ET
     % Modeli her seferinde koddan yeniden kuruyoruz; boylece model dosyasi ile kod
     % hicbir zaman birbirinden farkli olamaz.
-    mdl = adim2_model_olustur();
+    mdl = simulink_2_model_olustur();
     open_system(mdl);
     HAM = cell(1, 2);
     for m = liste
         % Kontrolcu secimini degistirip modeli calistir. Fonksiyonlarin hafizasi
         % (persistent) her kosuda temizlenir ki onceki kosudan bir sey kalmasin.
         KONTROLCU = m;
-        clear robot_dinamik robot_kontrol
+        clear simulink_4_robot_dinamigi simulink_5_kontrolcu
         fprintf('\n=== Simulasyon: %s ===\n', kontrolAd{m});
         tic;
         % Asil fizik simulasyonu: Simulink modeli 10 ms adimla bastan sona calisir.
@@ -176,7 +183,7 @@ if OYNAT
         ayar.ekBilgi{f,1} = sprintf('Kontrolcü   : %s', ternary(OYNAT_KONTROLCU == 1, 'PID+G', 'Hesap. tork'));
         ayar.ekBilgi{f,2} = sprintf('Uç hatası   : %5.2f mm', max(r.tcpHata(f,:)));
     end
-    fabrika_sahne_oynat(sahne, r.T, ayar);
+    dunya_6_sahne_oynat(sahne, r.T, ayar);
 end
 
 %% ========================= YARDIMCI FONKSIYONLAR =========================
@@ -230,7 +237,7 @@ for i = 1:3
     % Enerji: her eklemde |tork x acisal hiz| zaman boyunca toplanir (mekanik is).
     r.enerji(i)   = sum(sum(abs(r.tau{i} .* r.qd{i}))) * dtk;   % mekanik is (J)
 end
-% 3B sahne icin durum matrisi (sutunlar fabrika_adim1 ile ayni)
+% 3B sahne icin durum matrisi (sutunlar kinematik_1_hat_plani ile ayni)
 % NEDEN: 3B sahne oynatici Adim 1'deki tablo bicimini bekliyor. Simulink
 % sonuclarini ayni 28 sutunlu bicime cevirince ayni oynaticiyi kullanabiliyoruz.
 T = zeros(n, 28);

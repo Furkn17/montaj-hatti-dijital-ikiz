@@ -1,5 +1,11 @@
-function A = araba_olustur(ax, renk)
-%ARABA_OLUSTUR  SUV tipi araba govdesini kizak (skid) ile birlikte cizer.
+function A = dunya_2_araba(ax, renk)
+% ==========================================================================
+% DOSYA    : dunya_2_araba.m
+% GRUP     : DUNYA  (2/6)
+% GOREVI   : SUV araba govdesini (kapisi eksik) kizagiyla birlikte cizer.
+% KULLANAN : dunya_6_sahne_oynat
+% ==========================================================================
+%DUNYA_2_ARABA  SUV tipi araba govdesini kizak (skid) ile birlikte cizer.
 %   Araba cercevesi: orijin = konveyor ust yuzeyi, x = ileri, z = yukari.
 %   Sol on kapi takili DEGILDIR (kapi boslugu gorunur); kapiyi Robot 1 takar.
 % NEDEN: Hazir 3B model kullanmadik; arabayi kodla ciziyoruz. Renk mavi, cunku
@@ -22,14 +28,14 @@ prof = [ -2.15 0.30; -2.25 0.45; -2.25 0.70; -2.15 0.85; -2.05 1.10; -1.85 1.42;
          yay(1.35, 0.40);
          yay(-1.35, 0.40) ];
 % Yan profili 1.76 m genislige uzatinca SUV govdesi olusur.
-mesh_ekstruzyon(A.tf, prof, -0.88, 0.88, 'y', renk, false);
+cizim_3_ekstruzyon(A.tf, prof, -0.88, 0.88, 'y', renk, false);
 
 % --- Camlar ---
 % Camlar: koyu ve parlak. Gercekci gorunum ve kameranin camlari kaynak
 % sanmamasi icin (cam alani filtredeki ust sinirdan buyuk).
-camS = mesh_stil(cam, false);
+camS = cizim_5_stil(cam, false);
 arkaYan = [-1.85 1.12; -0.62 1.12; -0.62 1.40; -1.72 1.40];
-[kapi, kapiCam] = kapi_profili();
+[kapi, kapiCam] = dunya_4_kapi_profili();
 for s = [-1 1]
     patch('Parent', A.tf, 'XData', arkaYan(:,1), 'YData', s*0.886*ones(4,1), 'ZData', arkaYan(:,2), camS{:}, 'SpecularStrength', 0.9);
 end
@@ -42,43 +48,43 @@ patch('Parent', A.tf, 'XData', [-2.032 -2.032 -1.892 -1.892], 'YData', [-0.70 0.
 % --- Sol kapi boslugu (kapi takilinca ustu kapanir) ve sag kapi derz cizgisi ---
 % NEDEN: Sol on kapi bilerek takili degil; Robot 1'in gorevi bu boslugu doldurmak.
 % Koyu gri bosluk, kamera analizinde 'kapi yok' durumunu ayirt etmeyi saglar.
-bosS = mesh_stil([0.12 0.12 0.13], false);
+bosS = cizim_5_stil([0.12 0.12 0.13], false);
 A.bosluk = patch('Parent', A.tf, 'XData', kapi(:,1), 'YData', -0.884*ones(size(kapi,1),1), 'ZData', kapi(:,2), bosS{:});
 line('Parent', A.tf, 'XData', kapi([1:end 1],1), 'YData', 0.887*ones(size(kapi,1)+1,1), ...
      'ZData', kapi([1:end 1],2), 'Color', [0.03 0.03 0.04], 'LineWidth', 1);
-mesh_kutu(A.tf, [0.30 0.89 0.95], [0.16 0.012 0.03], metal);                          % sag kapi kolu
+cizim_1_kutu(A.tf, [0.30 0.89 0.95], [0.16 0.012 0.03], metal);                          % sag kapi kolu
 
 % --- Isiklar, izgara, tavan raylari, aynalar ---
 % Farlar, izgara, tavan raylari ve aynalar: arabanin araba gibi gorunmesi icin
 % detaylar. Hepsi kucuk kutulardan olusuyor.
-mesh_kutu(A.tf, [2.215 0 0.80], [0.03 1.50 0.035], [0.95 0.97 1.00]);                % on LED bar
-mesh_kutu(A.tf, [2.235 -0.62 0.72], [0.03 0.26 0.06], [0.90 0.92 0.95]);
-mesh_kutu(A.tf, [2.235  0.62 0.72], [0.03 0.26 0.06], [0.90 0.92 0.95]);
-mesh_kutu(A.tf, [-2.19 0 0.80], [0.03 1.50 0.035], [0.90 0.05 0.05]);                % arka LED bar
-mesh_kutu(A.tf, [2.255 0 0.50], [0.03 1.00 0.10], koyu);                             % izgara
+cizim_1_kutu(A.tf, [2.215 0 0.80], [0.03 1.50 0.035], [0.95 0.97 1.00]);                % on LED bar
+cizim_1_kutu(A.tf, [2.235 -0.62 0.72], [0.03 0.26 0.06], [0.90 0.92 0.95]);
+cizim_1_kutu(A.tf, [2.235  0.62 0.72], [0.03 0.26 0.06], [0.90 0.92 0.95]);
+cizim_1_kutu(A.tf, [-2.19 0 0.80], [0.03 1.50 0.035], [0.90 0.05 0.05]);                % arka LED bar
+cizim_1_kutu(A.tf, [2.255 0 0.50], [0.03 1.00 0.10], koyu);                             % izgara
 for s = [-1 1]
-    mesh_kutu(A.tf, [-0.75 s*0.60 1.50], [1.70 0.04 0.03], metal);                    % tavan rayi
-    mesh_kutu(A.tf, [0.85 s*0.95 1.08], [0.12 0.12 0.08], renk);                      % ayna
+    cizim_1_kutu(A.tf, [-0.75 s*0.60 1.50], [1.70 0.04 0.03], metal);                    % tavan rayi
+    cizim_1_kutu(A.tf, [0.85 s*0.95 1.08], [0.12 0.12 0.08], renk);                      % ayna
 end
 
 % --- Tekerlekler (lastik + jant) ---
 % Tekerlekler: lastik, jant ve gobek uc ic ice silindir.
 for xw = [-1.35 1.35]
     for s = [-1 1]
-        mesh_silindir(A.tf, [xw s*0.66 0.34], [xw s*0.90 0.34], 0.34, 0.34, koyu, 28);
-        mesh_silindir(A.tf, [xw s*0.90 0.34], [xw s*0.905 0.34], 0.22, 0.22, metal, 28);
-        mesh_silindir(A.tf, [xw s*0.905 0.34], [xw s*0.915 0.34], 0.05, 0.04, koyu, 16);
+        cizim_2_silindir(A.tf, [xw s*0.66 0.34], [xw s*0.90 0.34], 0.34, 0.34, koyu, 28);
+        cizim_2_silindir(A.tf, [xw s*0.90 0.34], [xw s*0.905 0.34], 0.22, 0.22, metal, 28);
+        cizim_2_silindir(A.tf, [xw s*0.905 0.34], [xw s*0.915 0.34], 0.05, 0.04, koyu, 16);
     end
 end
 
 % --- Alt sasi ve kizak (araba kizakla birlikte konveyorde ilerler) ---
 % Gercek fabrikalarda govde konveyorde bir kizak uzerinde tasinir;
 % biz de arabayi kizakla birlikte ciziyoruz.
-mesh_kutu(A.tf, [0 0 0.26], [3.6 1.3 0.08], koyu);
+cizim_1_kutu(A.tf, [0 0 0.26], [3.6 1.3 0.08], koyu);
 for s = [-1 1]
-    mesh_kutu(A.tf, [0 s*0.50 0.04], [4.0 0.10 0.08], metal);
+    cizim_1_kutu(A.tf, [0 s*0.50 0.04], [4.0 0.10 0.08], metal);
 end
 for xk = [-1.8 0 1.8]
-    mesh_kutu(A.tf, [xk 0 0.06], [0.10 1.10 0.06], metal);
+    cizim_1_kutu(A.tf, [xk 0 0.06], [0.10 1.10 0.06], metal);
 end
 end

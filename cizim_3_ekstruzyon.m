@@ -1,13 +1,19 @@
-function h = mesh_ekstruzyon(ust, P, t1, t2, eksen, renk, yumusak)
-%MESH_EKSTRUZYON  2B profili (P: Nx2) bir eksen boyunca t1..t2 arasinda uzatir.
+function h = cizim_3_ekstruzyon(ust, P, t1, t2, eksen, renk, yumusak)
+% ==========================================================================
+% DOSYA    : cizim_3_ekstruzyon.m
+% GRUP     : CIZIM ARACLARI  (3/5)
+% GOREVI   : 2B bir profili bir eksen boyunca uzatarak 3B parca yapar (araba, kapi, robot uzuvlari).
+% KULLANAN : dunya_2_araba, dunya_3_kapi, robot_3_gorsel_olustur
+% ==========================================================================
+%CIZIM_3_EKSTRUZYON  2B profili (P: Nx2) bir eksen boyunca t1..t2 arasinda uzatir.
 %   eksen = 'x' : profil (y,z) duzleminde      eksen = 'y' : profil (x,z) duzleminde
 %   eksen = 'z' : profil (x,y) duzleminde
 % NEDEN: Araba govdesi, kapi ve robot uzuvlari gibi karmasik sekilleri tek tek
 % ucgenle cizmek yerine 2B bir profil cizip onu bir eksen boyunca uzatiyoruz
 % (kurabiye kalibi gibi). Boylece bir SUV'u birkac satir koordinatla tarif edebildik.
-sD = mesh_stil(renk, false);
+sD = cizim_5_stil(renk, false);
 if nargin < 7, yumusak = false; end
-sE = mesh_stil(renk, yumusak);
+sE = cizim_5_stil(renk, yumusak);
 % Profilin kose sayisi.
 N = size(P, 1);
 % Profilin hangi duzlemde oldugunu ve hangi eksen boyunca uzatilacagini secmek icin

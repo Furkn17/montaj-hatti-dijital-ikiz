@@ -1,5 +1,11 @@
-function P = mesh_kapsul(c1, r1, c2, r2, n)
-%MESH_KAPSUL  Iki daireyi saran (konveks zarf) 2B profil: robot kolu yan profili.
+function P = cizim_4_kapsul(c1, r1, c2, r2, n)
+% ==========================================================================
+% DOSYA    : cizim_4_kapsul.m
+% GRUP     : CIZIM ARACLARI  (4/5)
+% GOREVI   : Iki ucu yuvarlak 2B profil uretir (robot uzuvlarinin yan sekli).
+% KULLANAN : robot_3_gorsel_olustur
+% ==========================================================================
+%CIZIM_4_KAPSUL  Iki daireyi saran (konveks zarf) 2B profil: robot kolu yan profili.
 % NEDEN: Robot uzuvlarinin yan profili iki ucu yuvarlak bir sekil olsun diye
 % iki daireyi saran en kucuk kapali egriyi (konveks zarf) hesapliyoruz.
 % n verilmezse daire 40 noktayla cizilir.

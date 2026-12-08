@@ -1,8 +1,14 @@
-function h = mesh_kutu(ust, merkez, boyut, renk, kenar)
-%MESH_KUTU  Merkezi ve boyutlari verilen dikdortgen prizma cizer.
+function h = cizim_1_kutu(ust, merkez, boyut, renk, kenar)
+% ==========================================================================
+% DOSYA    : cizim_1_kutu.m
+% GRUP     : CIZIM ARACLARI  (1/5)
+% GOREVI   : Dikdortgen kutu cizer (8 kose, 6 yuz).
+% KULLANAN : dunya_*, robot_3_gorsel_olustur
+% ==========================================================================
+%CIZIM_1_KUTU  Merkezi ve boyutlari verilen dikdortgen prizma cizer.
 % NEDEN: Fabrikadaki kutu seklindeki her parca (konveyor, kaide, dolap) icin
 % ayni kodu tekrar yazmamak adina tek bir kutu cizme fonksiyonu yazdik.
-sY = mesh_stil(renk, true);  sD = mesh_stil(renk, false);
+sD = cizim_5_stil(renk, false);
 % Kenar rengi verilmezse kenar cizgisi cizilmez.
 if nargin < 5, kenar = 'none'; end
 % Yarim boyutlar: kosegenler merkezden +-b kadar uzakta.

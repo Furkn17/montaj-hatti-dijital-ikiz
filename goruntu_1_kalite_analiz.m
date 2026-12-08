@@ -1,5 +1,12 @@
-function K = kalite_analiz(img, beklenenKaynak)
-%KALITE_ANALIZ  Robot 3 kamerasinin fotografindan kapi ve punta kaynak kontrolu.
+function K = goruntu_1_kalite_analiz(img, beklenenKaynak)
+% ==========================================================================
+% DOSYA    : goruntu_1_kalite_analiz.m
+% GRUP     : GORUNTU ISLEME (ADIM 3)  (1/1)
+% GOREVI   : Robot 3 kamerasinin fotografindan kapiyi ve kaynak noktalarini bulur,
+%            BASARILI / RED karari verir.
+% KULLANAN : dunya_6_sahne_oynat
+% ==========================================================================
+%GORUNTU_1_KALITE_ANALIZ  Robot 3 kamerasinin fotografindan kapi ve punta kaynak kontrolu.
 %
 %   Adimlar (Image Processing Toolbox):
 %   1) RGB -> HSV donusumu. Govde/kapi boyasi mavi: H 0.52-0.70, S > 0.35.
@@ -58,7 +65,6 @@ else
     K.merkez = reshape([st(sec).Centroid], 2, [])';
 end
 K.kaynakSay = nnz(sec);
-K.beklenen = beklenenKaynak;
 
 % 4) Karar
 % Karar kurali basit ve aciklanabilir: kapi var VE butun kaynaklar yapilmis.
@@ -74,7 +80,6 @@ end
 if K.basarili, K.durum = 'BAŞARILI'; else, K.durum = ['RED - ' K.neden]; end
 if K.kapiVar, kapiYazi = 'VAR'; else, kapiYazi = 'YOK'; end
 K.ozet = sprintf('Kapı: %s  |  Kaynak: %d/%d  |  %s', kapiYazi, K.kaynakSay, beklenenKaynak, K.durum);
-% Goruntu ve maske analiz panelinde gosterilmek uzere geri dondurulur.
+% Goruntu analiz panelinde gosterilmek uzere geri dondurulur.
 K.img = img;
-K.mavi = mavi;
 end

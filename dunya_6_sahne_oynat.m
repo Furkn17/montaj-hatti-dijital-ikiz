@@ -1,5 +1,13 @@
-function fabrika_sahne_oynat(sahne, T, ayar)
-%FABRIKA_SAHNE_OYNAT  Fabrika sahnesini kurar ve verilen zaman cizelgesini oynatir.
+function dunya_6_sahne_oynat(sahne, T, ayar)
+% ==========================================================================
+% DOSYA    : dunya_6_sahne_oynat.m
+% GRUP     : DUNYA  (6/6)
+% GOREVI   : 3B sahneyi kurar ve hareket tablosunu kare kare oynatir: robotlar, araba, kapi,
+%            kaynak kivilcimi, canli kamera paneli, kalite analizi paneli, operator,
+%            isik kuleleri ve bilgi paneli (HUD). Video kaydi da burada yapilir.
+% KULLANAN : kinematik_1_hat_plani (SECIM 1-2), simulink_3_calistir (SECIM 3-4)
+% ==========================================================================
+%DUNYA_6_SAHNE_OYNAT  Fabrika sahnesini kurar ve verilen zaman cizelgesini oynatir.
 %   sahne : fabrika_adim1_kayit.mat icindeki sahne yapisi
 %   T     : her satiri bir kare olan durum matrisi (sutunlar sahne.C ile tanimli)
 %   ayar  : .video (true/false), .kamera (true/false), .videoAdi, .altBaslik
@@ -22,7 +30,7 @@ Tkapi_raf = sahne.Tkapi_raf;  Tkapi_yedek = sahne.Tkapi_yedek;
 Taraba_kapi = sahne.Taraba_kapi;  Tarac_kapi = sahne.Tarac_kapi;
 arabaT = @(x) trvec2tform([x 0 P.konveyorZ]);
 % Robot modeli: eklem acilarindan parca konumlarini hesaplamak icin.
-[robot, dh] = robot_olustur();
+[robot, dh] = robot_1_model();
 nKare = size(T, 1);
 % Guvenlik senaryosu sutunlari (Adim 4). Eski kayitlarda yoksa sifirla doldur.
 % Guvenlik sutunlari sonradan eklendi; eski kayitlar da calissin diye eksik
@@ -41,8 +49,8 @@ xlim(ax, [-4 16]); ylim(ax, [-4.5 4.5]); zlim(ax, [0 3.5]);
 view(ax, -32, 24);
 
 % Once sabit dunya (zemin, konveyor, citler, dolaplar), sonra araba.
-E = fabrika_ortam_olustur(ax, P, Ttaban, robotAdlari);
-A = araba_olustur(ax, [0.10 0.30 0.55]);
+E = dunya_1_fabrika_ortam(ax, P, Ttaban, robotAdlari);
+A = dunya_2_araba(ax, [0.10 0.30 0.55]);
 set(A.tf, 'Matrix', arabaT(P.arabaGiris));
 
 % Kaynak izleri (baslangicta gizli, arabayla birlikte hareket eder)
@@ -57,53 +65,53 @@ end
 
 % Kapilar
 % Takilacak kapi rafta baslar; yanindaki yedek kapi sadece dekor.
-G.kapi = kapi_olustur(ax, A.renk);   set(G.kapi, 'Matrix', Tkapi_raf);
-yedek  = kapi_olustur(ax, A.renk);   set(yedek,  'Matrix', Tkapi_yedek);
+G.kapi = dunya_3_kapi(ax, A.renk);   set(G.kapi, 'Matrix', Tkapi_raf);
+yedek  = dunya_3_kapi(ax, A.renk);   set(yedek,  'Matrix', Tkapi_yedek);
 
 % Robotlar (grafit govde + kirmizi motor kapaklari)
 % Uc robot ayni tasarimin uc kopyasi; sadece tabanlari ve uc araclari farkli.
 tema.ana = [0.24 0.25 0.27];  tema.vurgu = [0.78 0.07 0.10];
 tema.metal = [0.74 0.76 0.79]; tema.koyu = [0.08 0.08 0.09];
 for i = 1:3
-    G.robot(i) = robot_gorsel_olustur(ax, Ttaban{i}, dh, tema);
+    G.robot(i) = robot_3_gorsel_olustur(ax, Ttaban{i}, dh, tema);
 end
 
 % --- Robot 1: paralel parmakli tutucu ---
 % NEDEN: Her robotun ucuna isine uygun arac takiyoruz. Robot 1: paralel parmakli
 % tutucu. Parmaklar ayri kaplarda (hgtransform), boylece acilip kapanabiliyor.
 T1a = G.robot(1).arac;
-mesh_silindir(T1a, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, tema.metal);
-mesh_kutu(T1a, [0 0 -0.105], [0.09 0.22 0.06], tema.ana);
-mesh_kutu(T1a, [ 0.047 0 -0.105], [0.006 0.18 0.045], tema.vurgu);
-mesh_kutu(T1a, [-0.047 0 -0.105], [0.006 0.18 0.045], tema.vurgu);
-mesh_kutu(T1a, [0 0 -0.07], [0.05 0.24 0.014], tema.metal);
+cizim_2_silindir(T1a, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, tema.metal);
+cizim_1_kutu(T1a, [0 0 -0.105], [0.09 0.22 0.06], tema.ana);
+cizim_1_kutu(T1a, [ 0.047 0 -0.105], [0.006 0.18 0.045], tema.vurgu);
+cizim_1_kutu(T1a, [-0.047 0 -0.105], [0.006 0.18 0.045], tema.vurgu);
+cizim_1_kutu(T1a, [0 0 -0.07], [0.05 0.24 0.014], tema.metal);
 G.parmak = gobjects(1, 2);
 for j = 1:2
     sg = 3 - 2*j;                                   % +1 / -1
     G.parmak(j) = hgtransform('Parent', T1a);
-    mesh_kutu(G.parmak(j), [0 0 -0.035], [0.05 0.016 0.07], tema.metal);
-    mesh_kutu(G.parmak(j), [0 -sg*0.009 -0.015], [0.045 0.004 0.04], tema.koyu);   % kaucuk ped
+    cizim_1_kutu(G.parmak(j), [0 0 -0.035], [0.05 0.016 0.07], tema.metal);
+    cizim_1_kutu(G.parmak(j), [0 -sg*0.009 -0.015], [0.045 0.004 0.04], tema.koyu);   % kaucuk ped
 end
 % --- Robot 2: punta kaynak torcu ---
 % Robot 2: punta kaynak tabancasi. Kivilcim, kaynak aninda tabancanin ucunda
 % yanip sonen sari bir yildiz isaretiyle gosterilir.
 T2a = G.robot(2).arac;
-mesh_silindir(T2a, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, tema.metal);
-mesh_silindir(T2a, [0 0 -0.135], [0 0 -0.08], 0.045, 0.035, [0.15 0.20 0.35]);
-mesh_silindir(T2a, [0 0 -0.08], [0 0 -0.025], 0.022, 0.020, tema.koyu);
-mesh_silindir(T2a, [0 0 -0.025], [0 0 0], 0.018, 0.010, [0.75 0.45 0.20]);
+cizim_2_silindir(T2a, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, tema.metal);
+cizim_2_silindir(T2a, [0 0 -0.135], [0 0 -0.08], 0.045, 0.035, [0.15 0.20 0.35]);
+cizim_2_silindir(T2a, [0 0 -0.08], [0 0 -0.025], 0.022, 0.020, tema.koyu);
+cizim_2_silindir(T2a, [0 0 -0.025], [0 0 0], 0.018, 0.010, [0.75 0.45 0.20]);
 G.kivilcim = line('Parent', ax, 'XData', NaN, 'YData', NaN, 'ZData', NaN, 'LineStyle', 'none', ...
         'Marker', 'p', 'MarkerSize', 18, 'MarkerFaceColor', [1 0.85 0], 'MarkerEdgeColor', [1 0.4 0]);
 % --- Robot 3: endustriyel kamera + gorus konisi ---
 % Robot 3: endustriyel kamera ve iki LED. Yesil yari saydam koni kameranin
 % gordugu alani gosterir; fotograf aninda beyaz parlar (flas).
 T3a = G.robot(3).arac;
-mesh_silindir(T3a, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, tema.metal);
-mesh_kutu(T3a, [0 0 -0.09], [0.10 0.13 0.09], [0.86 0.87 0.89]);
-mesh_silindir(T3a, [0 0 -0.045], [0 0 -0.005], 0.032, 0.030, tema.koyu);
-mesh_silindir(T3a, [0 0 -0.005], [0 0 0], 0.026, 0.026, [0.20 0.35 0.60]);
-mesh_kutu(T3a, [ 0.042 0 -0.045], [0.012 0.03 0.012], [1 1 0.9]);
-mesh_kutu(T3a, [-0.042 0 -0.045], [0.012 0.03 0.012], [1 1 0.9]);
+cizim_2_silindir(T3a, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, tema.metal);
+cizim_1_kutu(T3a, [0 0 -0.09], [0.10 0.13 0.09], [0.86 0.87 0.89]);
+cizim_2_silindir(T3a, [0 0 -0.045], [0 0 -0.005], 0.032, 0.030, tema.koyu);
+cizim_2_silindir(T3a, [0 0 -0.005], [0 0 0], 0.026, 0.026, [0.20 0.35 0.60]);
+cizim_1_kutu(T3a, [ 0.042 0 -0.045], [0.012 0.03 0.012], [1 1 0.9]);
+cizim_1_kutu(T3a, [-0.042 0 -0.045], [0.012 0.03 0.012], [1 1 0.9]);
 Vk = [0 0 0; -0.25 -0.18 0.32; 0.25 -0.18 0.32; 0.25 0.18 0.32; -0.25 0.18 0.32];
 Fk = [1 2 3; 1 3 4; 1 4 5; 1 5 2];
 G.koni = patch('Parent', T3a, 'Vertices', Vk, 'Faces', Fk, 'FaceColor', [0.2 0.9 0.3], ...
@@ -131,13 +139,13 @@ G.kamAx = axes('Parent', G.kamPanel, 'Position', [0 0 1 1]);
 hold(G.kamAx, 'on');  axis(G.kamAx, 'off');
 set(G.kamAx, 'Projection', 'perspective', 'DataAspectRatio', [1 1 1]);
 xlim(G.kamAx, [6 14]);  ylim(G.kamAx, [-3.5 2.5]);  zlim(G.kamAx, [0 3]);
-zK = mesh_stil([0.50 0.52 0.55], false);
+zK = cizim_5_stil([0.50 0.52 0.55], false);
 patch('Parent', G.kamAx, 'XData', [6 14 14 6], 'YData', [-3.5 -3.5 2.5 2.5], 'ZData', [0 0 0 0], zK{:});
-mesh_kutu(G.kamAx, [10 0 0.11], [8 2.0 0.22], [0.22 0.27 0.33]);
-Ak = araba_olustur(G.kamAx, A.renk);
+cizim_1_kutu(G.kamAx, [10 0 0.11], [8 2.0 0.22], [0.22 0.27 0.33]);
+Ak = dunya_2_araba(G.kamAx, A.renk);
 TarIst3 = arabaT(P.istasyonX(3));
 set(Ak.tf, 'Matrix', TarIst3);
-G.kamKapi = kapi_olustur(G.kamAx, A.renk);
+G.kamKapi = dunya_3_kapi(G.kamAx, A.renk);
 set(G.kamKapi, 'Matrix', TarIst3 * Taraba_kapi, 'Visible', 'off');
 G.kamIsaret = gobjects(1, nKaynak);
 for k = 1:nKaynak
@@ -162,7 +170,7 @@ analizYapildi = false;  kaliteRed = false;  kaliteMetin = '';
 % --- Guvenlik: operator modeli ve lazer tarayici uyari alani ---
 % NEDEN: Guvenlik senaryosunu gorunur yapmak icin operator ve lazer tarayicinin
 % 2.0 m'lik uyari alani (turuncu kesikli daire). Ikisi de gerektiginde gorunur.
-G.operator = insan_olustur(ax);
+G.operator = dunya_5_operator(ax);
 set(G.operator, 'Visible', 'off');
 th = linspace(0, 2*pi, 90);
 pR2 = P.tabanXY(2,:);
@@ -222,7 +230,7 @@ for f = 1:nKare
     % --- robotlar ---
     for i = 1:3
         % Uc robotun 18 eklem acisini sahneye uygula (ileri kinematikle).
-        robot_gorsel_guncelle(robot, G.robot(i), s(C.q{i}));
+        robot_4_gorsel_guncelle(robot, G.robot(i), s(C.q{i}));
     end
     % --- araba ve kapi ---
     % Arabayi konveyordeki konumuna tasi.
@@ -295,7 +303,7 @@ for f = 1:nKare
                 foto = kare.cdata;
             end
             % Goruntu isleme: kapi var mi, kac kaynak var? Sonuc BASARILI ya da RED.
-            KS = kalite_analiz(foto, nKaynak);
+            KS = goruntu_1_kalite_analiz(foto, nKaynak);
             analizYapildi = true;  kaliteRed = ~KS.basarili;  kaliteMetin = KS.durum;
             set(G.kamPanel, 'Visible', 'off');
             set(G.analizPanel, 'Visible', 'on');

@@ -1,5 +1,11 @@
-function robot_gorsel_guncelle(robot, g, q)
-%ROBOT_GORSEL_GUNCELLE  Detayli robot govdesini eklem acilarina (q) gore tasir.
+function robot_4_gorsel_guncelle(robot, g, q)
+% ==========================================================================
+% DOSYA    : robot_4_gorsel_guncelle.m
+% GRUP     : ROBOT  (4/5)
+% GOREVI   : Eklem acilarina gore robotun 3B govdesini her karede yeni pozuna tasir.
+% KULLANAN : dunya_6_sahne_oynat, robot_5_onizleme
+% ==========================================================================
+%ROBOT_4_GORSEL_GUNCELLE  Detayli robot govdesini eklem acilarina (q) gore tasir.
 %   L_i = T_i * inv(D_i) = T_(i-1) * Rz(q_i)
 % NEDEN: Robotu her karede bastan cizmek yavas olurdu. Bunun yerine her uzvun
 % kabinin (hgtransform) matrisini degistiriyoruz; parcalar kendiliginden tasinir.

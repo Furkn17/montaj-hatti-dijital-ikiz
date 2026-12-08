@@ -1,13 +1,19 @@
-function tau = robot_kontrol(q, qd, qref, qdref, qddref, eint, yuk, mod)
-%ROBOT_KONTROL  Eklem tork kontrolcusu (Simulink "Kontrolcu" blogu cagirir).
+function tau = simulink_5_kontrolcu(q, qd, qref, qdref, qddref, eint, yuk, mod)
+% ==========================================================================
+% DOSYA    : simulink_5_kontrolcu.m
+% GRUP     : SIMULINK (ADIM 2 ve 4)  (5/6)
+% GOREVI   : Iki kontrolcu: PID + yercekimi ve hesaplanmis tork (Simulink "Kontrolcu" blogu).
+% KULLANAN : simulink_2_model_olustur icindeki MATLAB Function blogu
+% ==========================================================================
+%SIMULINK_5_KONTROLCU  Eklem tork kontrolcusu (Simulink "Kontrolcu" blogu cagirir).
 %   mod = 1 : PID + yercekimi kompanzasyonu
 %   mod = 2 : hesaplanmis tork (ters dinamik)
 % NEDEN: Simulink her 10 ms'de cagirdigi icin robot modelleri ve kazanclar
 % yalnizca ilk cagrida yuklenip saklaniyor.
 persistent R K
 if isempty(R)
-    [R.bos, R.yuklu] = robot_modelleri();
-    K = kontrol_parametreleri();
+    [R.bos, R.yuklu] = robot_2_yuklu_modeller();
+    K = simulink_6_kontrol_parametreleri();
 end
 % Hesaplanmis tork kontrolcusu kapinin agirligini bilmeli; dogru modeli seciyoruz.
 if yuk > 0.5, r = R.yuklu; else, r = R.bos; end

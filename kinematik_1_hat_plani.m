@@ -1,11 +1,19 @@
+% ==========================================================================
+% DOSYA    : kinematik_1_hat_plani.m
+% GRUP     : KINEMATIK (ADIM 1)  (1/1)
+% GOREVI   : Hattin hareket planini cikarir: ters kinematik, duz cizgi yollar (MoveL),
+%            yumusak eklem hareketleri (MoveJ) ve tum hattin zaman cizelgesi.
+%            Plani 3B sahnede oynatir ve Simulink icin dosyaya kaydeder.
+% KULLANAN : PROJE_CALISTIR (SECIM 1, 2)
+% ==========================================================================
 %% FABRIKA ADIM 1 - Otomobil montaj hatti dijital ikizi (dunya + 3 robot + ters kinematik)
 % -------------------------------------------------------------------------
 % Bu script:
 %   1) Fabrika dunyasini kurar: epoksi zemin, kizakli konveyor, SUV govdesi,
 %      kapi rafi, guvenlik citli 3 robot hucresi, kontrol dolaplari ve
-%      isik kuleleri (fabrika_ortam_olustur.m, araba_olustur.m).
-%   2) Kendi tasarladigimiz 6 eksenli robotu (robot_olustur.m) detayli
-%      3B govdesiyle (robot_gorsel_olustur.m) 3 kez kullanir:
+%      isik kuleleri (dunya_1_fabrika_ortam.m, dunya_2_araba.m).
+%   2) Kendi tasarladigimiz 6 eksenli robotu (robot_1_model.m) detayli
+%      3B govdesiyle (robot_3_gorsel_olustur.m) 3 kez kullanir:
 %        Robot 1 - Istasyon 1 : kapiyi raftan alip govdeye takar (al-birak)
 %        Robot 2 - Istasyon 2 : takilan kapiyi kenarlarindan 8 punta kaynakla sabitler
 %        Robot 3 - Istasyon 3 : kamera ile kalite kontrol taramasi yapar
@@ -59,19 +67,18 @@ robotAdlari = {'Robot 1 - Kapı Montajı', 'Robot 2 - Punta Kaynak', 'Robot 3 - 
 
 % Arac yonelimleri (aracin z ekseni = yaklasma yonu)
 % NEDEN: Robota sadece NEREYE degil, araci HANGI YONE bakacak sekilde gidecegini de
-% soylemeliyiz. Bu uc donusum sik kullanilan arac yonelimleri.
+% soylemeliyiz. Bu iki donusum sik kullanilan arac yonelimleri.
 R_asagi = axang2tform([0 1 0  pi]);     % arac -Z yonune bakar (yukaridan tutma)
-R_eksiY = axang2tform([1 0 0  pi/2]);   % arac -Y yonune bakar
 R_artiY = axang2tform([1 0 0 -pi/2]);   % arac +Y yonune bakar
 
 % Araba yerel cerceve -> dunya (araba orijini konveyor ustunde, hat ortasinda)
 % Arabanin konveyordeki konumunu (x) donusum matrisine ceviren kisayol.
 arabaT = @(x) trvec2tform([x 0 P.konveyorZ]);
 
-% Kapi: kendi cercevesinin orijini ust kenarinin ortasidir (kapi_profili.m)
+% Kapi: kendi cercevesinin orijini ust kenarinin ortasidir (dunya_4_kapi_profili.m)
 % NEDEN: Kapinin uc farkli yerdeki konumu (rafta, robotun elinde, arabada)
 % birbirine matrislerle baglanir. Boylece kapi her an dogru yerde cizilir.
-[~, ~, kapiUstZ] = kapi_profili();
+[~, ~, kapiUstZ] = dunya_4_kapi_profili();
 Tkapi_raf    = trvec2tform([3 -2.45 1.45]);            % raftaki kapi (dunya)
 Tkapi_yedek  = trvec2tform([3 -2.65 1.45]);            % raftaki yedek kapi (dekor)
 Taraba_kapi  = trvec2tform([0 -0.915 kapiUstZ]);       % takili kapi (araba cercevesinde)
@@ -81,7 +88,7 @@ Tarac_kapi   = inv(Tkapi_arac);
 
 %% 2) ROBOT MODELI VE TERS KINEMATIK COZUCULERI
 % Uc istasyonda da ayni robot tasarimi kullaniliyor; tek model yeterli.
-[robot, dh] = robot_olustur();
+[robot, dh] = robot_1_model();
 % NEDEN: Iki ayri ters kinematik cozucu. 'sabit' olan her zaman verilen tahminden
 % baslar ve ona yakin bir cozum bulur (robot ani ziplamasin). 'rastgele' olan
 % takilirsa farkli noktalardan yeniden dener; yedek olarak kullanilir.
@@ -91,7 +98,6 @@ IK.rastgele = inverseKinematics('RigidBodyTree', robot);  % takilirsa rastgele y
 IK.limit = zeros(6, 2);
 % Eklem sinirlari; aciSar fonksiyonu esdeger acilari secerken bunlari kullanir.
 for i = 1:6, IK.limit(i,:) = robot.Bodies{i}.Joint.PositionLimits; end
-q0 = homeConfiguration(robot);
 
 fprintf('=== Ters kinematik cozuluyor ===\n');
 % Hazir (bekleme) pozu: robotun kendi cercevesinde, 55 cm ileride, araci asagi bakar
@@ -288,7 +294,7 @@ T = bekleEkle(T, s, 10);
 nKare = size(T, 1);
 fprintf('Zaman cizelgesi hazir: %d kare (%.1f s)\n', nKare, nKare * dt);
 
-%% 4) SAHNE VE ANIMASYON (fabrika_sahne_oynat.m)
+%% 4) SAHNE VE ANIMASYON (dunya_6_sahne_oynat.m)
 % Ayni oynatici Adim 2'de Simulink sonuclari icin de kullanilir.
 % NEDEN: Sahneyi cizmek icin gereken her seyi tek bir yapida topluyoruz.
 % Ayni oynatici Adim 2'de Simulink sonuclari icin de kullanildigindan
@@ -300,7 +306,7 @@ sahne.Taraba_kapi = Taraba_kapi;  sahne.Tarac_kapi = Tarac_kapi;
 ayar.video = VIDEO_KAYDET;  ayar.kamera = KAMERA_TAKIP;
 if HATALI_ARABA, ayar.videoAdi = 'fabrika_adim1_hatali.mp4'; else, ayar.videoAdi = 'fabrika_adim1.mp4'; end
 ayar.altBaslik = 'DİJİTAL İKİZ (KİNEMATİK)';
-fabrika_sahne_oynat(sahne, T, ayar);
+dunya_6_sahne_oynat(sahne, T, ayar);
 
 %% 5) KAYIT VE RAPOR GRAFIKLERI
 % NEDEN: Bu hareket plani Adim 2'de Simulink'e referans olacak. Robotlarin eklem
@@ -434,9 +440,4 @@ end
 function T = bekleEkle(T, s, n)
 % Hicbir sey degismeden n kare bekleme (kaynak yaparken, fotograf cekerken).
 T = [T; repmat(s, n, 1)];
-end
-
-function v = acikKapali(b)
-% Kucuk yardimci: dogru/yanlis degerini MATLAB'in 'on'/'off' bicimine cevirir.
-if b, v = 'on'; else, v = 'off'; end
 end

@@ -1,8 +1,15 @@
-function [robot, dh] = robot_olustur(yuk)
-%ROBOT_OLUSTUR  6 eksenli endustriyel robot kolunu sifirdan olusturur.
+function [robot, dh] = robot_1_model(yuk)
+% ==========================================================================
+% DOSYA    : robot_1_model.m
+% GRUP     : ROBOT  (1/5)
+% GOREVI   : Kendi tasarimimiz 6 eksenli robotu DH tablosu, kutleler ve ataletlerle kurar
+%            (Robotics System Toolbox rigidBodyTree).
+% KULLANAN : Hemen her dosya
+% ==========================================================================
+%ROBOT_1_MODEL  6 eksenli endustriyel robot kolunu sifirdan olusturur.
 %
-%   [robot, dh] = robot_olustur() bir rigidBodyTree nesnesi ve DH tablosunu dondurur.
-%   [robot, dh] = robot_olustur(yuk) uca bir yuk (orn. tasinan kapi) ekler:
+%   [robot, dh] = robot_1_model() bir rigidBodyTree nesnesi ve DH tablosunu dondurur.
+%   [robot, dh] = robot_1_model(yuk) uca bir yuk (orn. tasinan kapi) ekler:
 %       yuk.kutle (kg), yuk.km (arac cercevesinde kutle merkezi, m),
 %       yuk.atalet ([Ixx Iyy Izz Iyz Ixz Ixy], arac cercevesi orijinine gore)
 %   Robot; 6 doner (revolute) eklem + uca sabitlenmis bir "arac" (tool)

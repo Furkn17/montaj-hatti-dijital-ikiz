@@ -1,3 +1,10 @@
+% ==========================================================================
+% DOSYA    : simulink_1_hazirlik.m
+% GRUP     : SIMULINK (ADIM 2 ve 4)  (1/6)
+% GOREVI   : Simulink modelinin okudugu degiskenleri hazirlar: robot programlari, konveyor,
+%            guvenlik senaryosu, tork sinirlari ve simulasyon ayarlari.
+% KULLANAN : simulink_3_calistir, PROJE_CALISTIR (SECIM 6)
+% ==========================================================================
 %% ADIM 2 - HAZIRLIK: Simulink modelinin kullanacagi degiskenler
 % Adim 1'de planlanan hareketleri her robot icin bir "robot programina"
 % cevirir. Simulink'te robot, Stateflow "basla" dedigi anda bu programi
@@ -15,12 +22,12 @@
 % NEDEN: Simulink robotlarin NEREYE gidecegini bilmek zorunda. Bu bilgi Adim 1'in
 % ters kinematik cozumunden gelir; o dosya yoksa devam etmenin anlami yok.
 if ~isfile('fabrika_adim1_kayit.mat')
-    error('Once fabrika_adim1 calistirilmali (fabrika_adim1_kayit.mat bulunamadi).');
+    error('Once kinematik_1_hat_plani calistirilmali (fabrika_adim1_kayit.mat bulunamadi).');
 end
 load('fabrika_adim1_kayit.mat');
 % Eski bir surumle kaydedilmis dosyada sahne bilgisi yoksa acik bir uyari veriyoruz.
 if ~exist('sahne', 'var')
-    error('fabrika_adim1_kayit.mat eski surum: fabrika_adim1 dosyasini bir kez daha calistir.');
+    error('fabrika_adim1_kayit.mat eski surum: kinematik_1_hat_plani dosyasini bir kez daha calistir.');
 end
 
 % Adim 1'in zaman adimi (0.05 s); program tablosu da ayni adimla olusturulur.
@@ -66,8 +73,6 @@ KONV.xGiris  = P.arabaGiris;   % baslangic konumu (m)
 KONV.vMaks   = P.bantHizi;     % azami bant hizi (m/s)
 KONV.Kp      = 1.2;            % konum kontrol kazanci (1/s)
 KONV.tau     = 0.3;            % bant motoru zaman sabiti (s)
-HAT.istasyonX = P.istasyonX;
-HAT.cikisX    = P.arabaCikis;
 
 % Guvenlik senaryosu (Adim 4): bakim operatoru Robot 2 calisirken hucreye girer.
 % Yol: [Robot 2 baslangicindan itibaren zaman (s), x (m), y (m)]
@@ -89,9 +94,9 @@ GUV.robotXY = P.tabanXY(2,:);          % lazer tarayici merkezi: Robot 2 tabani
 GUV.hucre   = [5.6 8.5 -3.6 -1.4];     % hucre siniri [xmin xmax ymin ymax]
 
 % Kontrolcu secimi ve tork sinirlari
-% Hangi kontrolcunun kullanilacagi; adim2_calistir iki kontrolcuyu sirayla dener.
+% Hangi kontrolcunun kullanilacagi; simulink_3_calistir iki kontrolcuyu sirayla dener.
 if ~exist('KONTROLCU', 'var'), KONTROLCU = 1; end   % 1: PID+G   2: hesaplanmis tork
-Kpar = kontrol_parametreleri();
+Kpar = simulink_6_kontrol_parametreleri();
 TAU_MAX = Kpar.tauMax(:);
 
 % Simulasyon ayarlari
@@ -101,5 +106,5 @@ SIM.adim = 0.01;       % sabit adim (s), ode4; dijital kontrolcu 100 Hz
 SIM.bitis = 120;       % ust sinir; hat bitince "Stop" blogu durdurur
 
 % Bu fonksiyonlar modeli persistent olarak saklar; eski model kalmasin diye siliyoruz.
-clear robot_dinamik robot_kontrol   % kalici (persistent) modeller tazelensin
+clear simulink_4_robot_dinamigi simulink_5_kontrolcu   % kalici (persistent) modeller tazelensin
 fprintf('Adim 2 hazirlik tamam.\n');

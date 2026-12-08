@@ -1,5 +1,11 @@
-function K = kontrol_parametreleri()
-%KONTROL_PARAMETRELERI  Iki kontrolcunun kazanclari.
+function K = simulink_6_kontrol_parametreleri()
+% ==========================================================================
+% DOSYA    : simulink_6_kontrol_parametreleri.m
+% GRUP     : SIMULINK (ADIM 2 ve 4)  (6/6)
+% GOREVI   : Kontrolcu kazanclari ve motor tork sinirlari.
+% KULLANAN : simulink_5_kontrolcu, simulink_1_hazirlik
+% ==========================================================================
+%SIMULINK_6_KONTROL_PARAMETRELERI  Iki kontrolcunun kazanclari.
 %
 % 1) PID + yercekimi kompanzasyonu (endustride en yaygin yapi):
 %       tau = Kp*e + Ki*int(e) + Kd*de + G(q)

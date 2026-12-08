@@ -4,26 +4,35 @@ function fabrika_sahne_oynat(sahne, T, ayar)
 %   T     : her satiri bir kare olan durum matrisi (sutunlar sahne.C ile tanimli)
 %   ayar  : .video (true/false), .kamera (true/false), .videoAdi, .altBaslik
 %           .ekBilgi (istege bagli: her kare icin HUD'a eklenecek satir, cell)
+% NEDEN: Bu fonksiyon iki yerden cagriliyor: Adim 1 (kinematik plan) ve Adim 2
+% (Simulink fizik sonucu). Ikisi de ayni tablo bicimini verdigi icin ayni sahne
+% oynaticiyi kullaniyoruz; sahneyi iki kez yazmaya gerek kalmiyor.
+% Ayar verilmezse varsayilan degerler kullanilir.
 if nargin < 3, ayar = struct(); end
 if ~isfield(ayar, 'video'),     ayar.video = false; end
 if ~isfield(ayar, 'kamera'),    ayar.kamera = true; end
 if ~isfield(ayar, 'videoAdi'),  ayar.videoAdi = 'fabrika.mp4'; end
 if ~isfield(ayar, 'altBaslik'), ayar.altBaslik = 'DİJİTAL İKİZ'; end
 VIDEO_KAYDET = ayar.video;  KAMERA_TAKIP = ayar.kamera;
+% Sahne bilgilerini kisa isimli degiskenlere ac (kodun okunmasi kolaylassin).
 P = sahne.P;  Ttaban = sahne.Ttaban;  C = sahne.C;  dt = sahne.dt;
 kaynakYerel = sahne.kaynakYerel;  nKaynak = size(kaynakYerel, 1);
 fazAdlari = sahne.fazAdlari;  robotAdlari = sahne.robotAdlari;
 Tkapi_raf = sahne.Tkapi_raf;  Tkapi_yedek = sahne.Tkapi_yedek;
 Taraba_kapi = sahne.Taraba_kapi;  Tarac_kapi = sahne.Tarac_kapi;
 arabaT = @(x) trvec2tform([x 0 P.konveyorZ]);
+% Robot modeli: eklem acilarindan parca konumlarini hesaplamak icin.
 [robot, dh] = robot_olustur();
 nKare = size(T, 1);
 % Guvenlik senaryosu sutunlari (Adim 4). Eski kayitlarda yoksa sifirla doldur.
+% Guvenlik sutunlari sonradan eklendi; eski kayitlar da calissin diye eksik
+% sutunlari sifirla dolduruyoruz.
 if size(T, 2) < 28, T(:, end+1:28) = 0; end
 C.opGor = 25;  C.opX = 26;  C.opY = 27;  C.guv = 28;
 fprintf('Sahne oynatici v4 (kamera + guvenlik)\n');
 
 %% 4) FABRIKA DUNYASINI CIZ
+% Ana pencere ve 3B eksen: esit olcek (sekiller bozulmasin), eksen cizgileri gizli.
 fig = figure('Name', 'Otomobil Montaj Hattı - Dijital İkiz', 'Color', [0.93 0.94 0.96], ...
              'Position', [30 30 1500 850]);
 ax = axes('Parent', fig, 'Position', [0 0 1 0.95]); hold(ax, 'on');
@@ -31,11 +40,14 @@ axis(ax, 'equal'); axis(ax, 'off');
 xlim(ax, [-4 16]); ylim(ax, [-4.5 4.5]); zlim(ax, [0 3.5]);
 view(ax, -32, 24);
 
+% Once sabit dunya (zemin, konveyor, citler, dolaplar), sonra araba.
 E = fabrika_ortam_olustur(ax, P, Ttaban, robotAdlari);
 A = araba_olustur(ax, [0.10 0.30 0.55]);
 set(A.tf, 'Matrix', arabaT(P.arabaGiris));
 
 % Kaynak izleri (baslangicta gizli, arabayla birlikte hareket eder)
+% NEDEN: Kaynak izleri arabanin icine (A.tf) eklenir ki araba ilerleyince izler
+% de onunla gitsin. Baslangicta gizli; robot o noktaya kaynak yapinca gorunur.
 G.isaret = gobjects(1, nKaynak);
 for k = 1:nKaynak
     G.isaret(k) = line('Parent', A.tf, 'XData', kaynakYerel(k,1), 'YData', -0.936, ...
@@ -44,10 +56,12 @@ for k = 1:nKaynak
 end
 
 % Kapilar
+% Takilacak kapi rafta baslar; yanindaki yedek kapi sadece dekor.
 G.kapi = kapi_olustur(ax, A.renk);   set(G.kapi, 'Matrix', Tkapi_raf);
 yedek  = kapi_olustur(ax, A.renk);   set(yedek,  'Matrix', Tkapi_yedek);
 
 % Robotlar (grafit govde + kirmizi motor kapaklari)
+% Uc robot ayni tasarimin uc kopyasi; sadece tabanlari ve uc araclari farkli.
 tema.ana = [0.24 0.25 0.27];  tema.vurgu = [0.78 0.07 0.10];
 tema.metal = [0.74 0.76 0.79]; tema.koyu = [0.08 0.08 0.09];
 for i = 1:3
@@ -55,6 +69,8 @@ for i = 1:3
 end
 
 % --- Robot 1: paralel parmakli tutucu ---
+% NEDEN: Her robotun ucuna isine uygun arac takiyoruz. Robot 1: paralel parmakli
+% tutucu. Parmaklar ayri kaplarda (hgtransform), boylece acilip kapanabiliyor.
 T1a = G.robot(1).arac;
 mesh_silindir(T1a, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, tema.metal);
 mesh_kutu(T1a, [0 0 -0.105], [0.09 0.22 0.06], tema.ana);
@@ -69,6 +85,8 @@ for j = 1:2
     mesh_kutu(G.parmak(j), [0 -sg*0.009 -0.015], [0.045 0.004 0.04], tema.koyu);   % kaucuk ped
 end
 % --- Robot 2: punta kaynak torcu ---
+% Robot 2: punta kaynak tabancasi. Kivilcim, kaynak aninda tabancanin ucunda
+% yanip sonen sari bir yildiz isaretiyle gosterilir.
 T2a = G.robot(2).arac;
 mesh_silindir(T2a, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, tema.metal);
 mesh_silindir(T2a, [0 0 -0.135], [0 0 -0.08], 0.045, 0.035, [0.15 0.20 0.35]);
@@ -77,6 +95,8 @@ mesh_silindir(T2a, [0 0 -0.025], [0 0 0], 0.018, 0.010, [0.75 0.45 0.20]);
 G.kivilcim = line('Parent', ax, 'XData', NaN, 'YData', NaN, 'ZData', NaN, 'LineStyle', 'none', ...
         'Marker', 'p', 'MarkerSize', 18, 'MarkerFaceColor', [1 0.85 0], 'MarkerEdgeColor', [1 0.4 0]);
 % --- Robot 3: endustriyel kamera + gorus konisi ---
+% Robot 3: endustriyel kamera ve iki LED. Yesil yari saydam koni kameranin
+% gordugu alani gosterir; fotograf aninda beyaz parlar (flas).
 T3a = G.robot(3).arac;
 mesh_silindir(T3a, [0 0 -0.15], [0 0 -0.135], 0.055, 0.055, tema.metal);
 mesh_kutu(T3a, [0 0 -0.09], [0.10 0.13 0.09], [0.86 0.87 0.89]);
@@ -92,12 +112,17 @@ G.okYazi = text(ax, P.istasyonX(3), 0, 2.55, 'KALİTE KONTROL: BAŞARILI', 'Hori
         'FontSize', 13, 'FontWeight', 'bold', 'Color', [0.05 0.55 0.15], 'Visible', 'off');
 
 % Isiklandirma: ana isik + dolgu isigi
+% Isiklar: bir ana isik ve golgeli tarafi aydinlatan dolgu isigi.
 light(ax, 'Position', [6 -10 14], 'Style', 'infinite', 'Color', [1 1 0.97]);
 light(ax, 'Position', [-6 8 10],  'Style', 'infinite', 'Color', [0.45 0.48 0.55]);
 
 % --- Robot 3 kamerasi: resim-icinde-resim canli goruntu ---
 % Kameranin gordugu sahne ayri bir eksende kurulur (istasyon 3'teki araba).
 % Her karede eksenin kamerasi, Robot 3'un uc aracinin konum/yonelimine esitlenir.
+% NEDEN: Kameranin ne gordugunu izleyiciye gostermek icin sag altta ikinci bir
+% 3B eksen kuruyoruz. Bu eksende 3. istasyondaki araba ayrica cizilir ve her
+% karede eksenin kamerasi Robot 3'un ucundaki kameranin konumuna ve yonune
+% esitlenir. Yani bu panel sanal kameranin gercek goruntusudur.
 panelKonum = [0.70 0.03 0.295 0.40];
 G.kamPanel = uipanel(fig, 'Position', panelKonum, 'Title', ' ROBOT 3 KAMERA - CANLI ', ...
     'BackgroundColor', [0.05 0.05 0.06], 'ForegroundColor', [0.4 1 0.5], 'FontWeight', 'bold', ...
@@ -123,6 +148,8 @@ end
 light(G.kamAx, 'Position', [6 -10 14], 'Style', 'infinite', 'Color', [1 1 0.97]);
 light(G.kamAx, 'Position', [-6 8 10],  'Style', 'infinite', 'Color', [0.45 0.48 0.55]);
 % --- Kalite analizi sonuc paneli ---
+% Fotograf cekildikten sonra kamera paneli yerine analiz sonucu gosterilir:
+% fotograf, bulunan kaynak noktalari (yesil halkalar) ve BASARILI / RED yazisi.
 G.analizPanel = uipanel(fig, 'Position', panelKonum, 'Title', ' GÖRÜNTÜ İŞLEME - KALİTE ANALİZİ ', ...
     'BackgroundColor', [0.05 0.05 0.06], 'ForegroundColor', [1 1 1], 'FontWeight', 'bold', ...
     'FontSize', 10, 'Visible', 'off');
@@ -133,6 +160,8 @@ G.analizYazi = uicontrol(G.analizPanel, 'Style', 'text', 'Units', 'normalized', 
 analizYapildi = false;  kaliteRed = false;  kaliteMetin = '';
 
 % --- Guvenlik: operator modeli ve lazer tarayici uyari alani ---
+% NEDEN: Guvenlik senaryosunu gorunur yapmak icin operator ve lazer tarayicinin
+% 2.0 m'lik uyari alani (turuncu kesikli daire). Ikisi de gerektiginde gorunur.
 G.operator = insan_olustur(ax);
 set(G.operator, 'Visible', 'off');
 th = linspace(0, 2*pi, 90);
@@ -144,6 +173,8 @@ guvDurumAd = {'NORMAL', 'YAVAŞ MOD (%25)', 'KORUYUCU DURDURMA'};
 oncekiGuv = 0;  opOnce = [NaN NaN];  opYaw = pi/2;
 
 % Canli bilgi paneli (HUD)
+% Sol ustteki canli bilgi paneli (HUD): zaman, araba konumu, kapi durumu,
+% kaynak sayisi, kalite, guvenlik durumu ve aktif robotun eklem acilari.
 G.hud = annotation(fig, 'textbox', [0.008 0.56 0.23 0.42], 'String', '', 'FontName', 'Consolas', ...
         'FontSize', 10, 'BackgroundColor', [0.07 0.09 0.13], 'Color', [0.82 0.93 1.0], ...
         'EdgeColor', [0.25 0.55 0.90], 'LineWidth', 1.5, 'Interpreter', 'none', ...
@@ -151,19 +182,25 @@ G.hud = annotation(fig, 'textbox', [0.008 0.56 0.23 0.42], 'String', '', 'FontNa
 
 %% 5) ANIMASYON
 if VIDEO_KAYDET
+    % Video kaydi: kare hizi tablodaki zaman adimina esit (0.05 s -> 20 kare/s),
+    % boylece video gercek zamanda oynar.
     vw = VideoWriter(ayar.videoAdi, 'MPEG-4');
     vw.FrameRate = round(1/dt);
     open(vw);
 end
 % Kamera ayarlari
+% Izleyici kamerasi: calisan istasyonu takip eden sabit acili bir kamera.
 kamAz = -32; kamEl = 22; kamUzak = 11;
 kamYon = [sind(kamAz)*cosd(kamEl), -cosd(kamAz)*cosd(kamEl), sind(kamEl)];
 kamX = P.arabaGiris;
 if KAMERA_TAKIP
     set(ax, 'CameraViewAngle', 30, 'CameraUpVector', [0 0 1]);
 end
+% HUD'da gosterilecek kapi durumu yazilari ve sayaclar.
 kapiDurumAd = {'Rafta bekliyor', 'Robot 1 taşıyor', 'Gövdeye takıldı'};
 aktifIst = 0;  kaynakSay = 0;
+% ANA DONGU: tablonun her satiri bir kare. Her karede sahnedeki hareketli her
+% sey o satirdaki degerlere gore guncellenir.
 t0 = tic;
 for f = 1:nKare
     s = T(f,:);
@@ -171,6 +208,8 @@ for f = 1:nKare
     % --- kamera ---
     if KAMERA_TAKIP
         switch faz
+            % Kamera o an calisan istasyona doner; ani ziplamasin diye hedefe %8 adimlarla
+            % yumusakca yaklasir.
             case {2, 3}, hx = P.istasyonX(1);
             case 5,      hx = P.tabanXY(2,1);
             case 7,      hx = P.istasyonX(3);
@@ -182,21 +221,29 @@ for f = 1:nKare
     end
     % --- robotlar ---
     for i = 1:3
+        % Uc robotun 18 eklem acisini sahneye uygula (ileri kinematikle).
         robot_gorsel_guncelle(robot, G.robot(i), s(C.q{i}));
     end
     % --- araba ve kapi ---
+    % Arabayi konveyordeki konumuna tasi.
     Tar = arabaT(s(C.x));
     set(A.tf, 'Matrix', Tar);
+    % NEDEN: Kapi uc durumda farkli bir seye baglidir: rafta sabit, tasinirken
+    % robotun ucuna (taban x ileri kinematik x tutucu-kapi iliskisi), takildiktan
+    % sonra arabaya. Boylece kapi hep dogru yerde gorunur.
     switch s(C.kapi)
         case 0, Mk = Tkapi_raf;
         case 1, Mk = Ttaban{1} * getTransform(robot, s(C.q{1}), 'arac') * Tarac_kapi;
         otherwise, Mk = Tar * Taraba_kapi;
     end
     set(G.kapi, 'Matrix', Mk);
+    % Tutucu parmaklari: 1 acik, 0 kapali; ara degerler kapanma hareketidir.
     acik = s(C.tutucu);
     set(G.parmak(1), 'Matrix', makehgtform('translate', [0  0.035 + 0.05*acik 0]));
     set(G.parmak(2), 'Matrix', makehgtform('translate', [0 -0.035 - 0.05*acik 0]));
     % --- kaynak ---
+    % Kaynak aninda: kivilcimi kaynak noktasina koy (boyutu rastgele, titresin diye),
+    % o noktanin kaynak izini hem ana sahnede hem kamera sahnesinde gorunur yap.
     k = s(C.kaynak);
     if k > 0
         pw = Tar * [kaynakYerel(k,:) 1]';
@@ -210,6 +257,7 @@ for f = 1:nKare
     else
         set(G.kivilcim, 'Visible', 'off');
     end
+    % Kamera aciksa gorus konisi gorunur; fotograf aninda beyaz flas.
     set(G.koni, 'Visible', acikKapali(s(C.kamera) > 0));
     if s(C.kamera) == 2
         set(G.koni, 'FaceColor', [1 1 1], 'FaceAlpha', 0.45);            % fotograf flasi
@@ -217,6 +265,9 @@ for f = 1:nKare
         set(G.koni, 'FaceColor', [0.2 0.9 0.3], 'FaceAlpha', 0.18);
     end
     % --- Robot 3 kamera goruntusu ---
+    % NEDEN: Kamera panelindeki goruntu, Robot 3'un ucundaki kameranin gercekten
+    % gorecegi goruntu olsun diye panel kamerasini aracin konumuna (pk) ve bakis
+    % yonune (zk) esitliyoruz. Fotograf aninda daha genis aci (80 derece).
     if s(C.kamera) > 0 && ~analizYapildi
         Tk = Ttaban{3} * getTransform(robot, s(C.q{3}), 'arac');
         pk = Tk(1:3,4)';  zk = Tk(1:3,3)';
@@ -231,6 +282,9 @@ for f = 1:nKare
             drawnow;
             % Fotograf dogrudan kamera ekseninden alinir (ekran olcegi ve
             % pencere konumundan bagimsiz). Olmazsa ekran goruntusune duser.
+            % NEDEN: Ilk surumde fotograf ekran goruntusunden kesiliyordu; Windows ekran
+            % olceklendirmesi yuzunden yanlis bolge cekiliyordu. Simdi fotograf dogrudan
+            % kamera ekseninden dosyaya aktariliyor; olmazsa eski yonteme donuluyor.
             try
                 gecici = [tempname '.png'];
                 exportgraphics(G.kamAx, gecici, 'Resolution', 150);
@@ -240,10 +294,12 @@ for f = 1:nKare
                 kare = getframe(fig, round(getpixelposition(G.kamAx, true)));
                 foto = kare.cdata;
             end
+            % Goruntu isleme: kapi var mi, kac kaynak var? Sonuc BASARILI ya da RED.
             KS = kalite_analiz(foto, nKaynak);
             analizYapildi = true;  kaliteRed = ~KS.basarili;  kaliteMetin = KS.durum;
             set(G.kamPanel, 'Visible', 'off');
             set(G.analizPanel, 'Visible', 'on');
+            % Analiz panelinde fotografi ve bulunan kaynak noktalarini (yesil halka) goster.
             cla(G.analizAx);  image(G.analizAx, KS.img);  axis(G.analizAx, 'image');  axis(G.analizAx, 'off');  hold(G.analizAx, 'on');
             if ~isempty(KS.merkez)
                 plot(G.analizAx, KS.merkez(:,1), KS.merkez(:,2), 'o', 'MarkerSize', 14, ...
@@ -253,6 +309,7 @@ for f = 1:nKare
             set(G.analizYazi, 'String', KS.ozet, 'ForegroundColor', rk);
             set(G.okYazi, 'String', ['KALİTE KONTROL: ' KS.durum], 'Color', rk * 0.7);
             if kaliteRed
+                % RED ise son fazin aciklamasi degisir: araba tamir hattina gonderilir.
                 fazAdlari{8} = sprintf('KALİTE RED (%s) - araba tamir hattına gönderiliyor', KS.neden);
             end
             fprintf('Kalite analizi: %s\n', KS.ozet);
@@ -260,6 +317,8 @@ for f = 1:nKare
     end
     set(G.okYazi, 'Visible', acikKapali(faz == 8), 'Position', [s(C.x) 0 2.45]);
     % --- guvenlik: operator, uyari alani, isik perdesi ---
+    % GUVENLIK: guv = 0 normal, 1 yavas mod, 2 koruyucu durdurma.
+    % Operatoru konumuna tasi ve yurudugu yone dondur.
     guv = round(s(C.guv));
     if s(C.opGor) > 0.5
         pOp = [s(C.opX) s(C.opY)];
@@ -271,6 +330,8 @@ for f = 1:nKare
     else
         set(G.operator, 'Visible', 'off');  opOnce = [NaN NaN];
     end
+    % Uyari alanina girildiyse turuncu daireyi, perde kesildiyse kirmizi yanip
+    % sonen perdeyi goster.
     set(G.uyariAlani, 'Visible', acikKapali(guv >= 1));
     if guv == 2
         set(E.perdeIsin, 'Color', [1 0 0], 'LineWidth', 3);
@@ -279,12 +340,15 @@ for f = 1:nKare
         set(E.perdeIsin, 'Color', [1 0.3 0.3], 'LineWidth', 0.8);
         set(E.perdeYuzey, 'Visible', 'off');
     end
+    % Guvenlik durumu degistiyse isik kulelerinin yeniden boyanmasini tetikle.
     if guv ~= oncekiGuv
         aktifIst = -1;                       % isik kulelerini yeniden boya
         oncekiGuv = guv;
     end
     % --- isik kuleleri: calisan istasyon turuncu, digerleri yesil ---
     switch faz
+        % Isik kuleleri: calisan istasyon turuncu, bosta olanlar yesil. Sadece degisiklik
+        % oldugunda boyuyoruz (her karede boyamak gereksiz yere yavaslatir).
         case {2, 3}, yeniIst = 1;
         case 5,      yeniIst = 2;
         case 7,      yeniIst = 3;
@@ -303,6 +367,7 @@ for f = 1:nKare
         end
         aktifIst = yeniIst;
     end
+    % Guvenlik olayi varsa Robot 2'nin kulesi turuncu (yavas) ya da kirmizi (dur).
     if guv >= 1
         set(E.isik(2).yesil, 'FaceColor', [0.05 0.30 0.08]);
         if guv == 1
@@ -314,11 +379,13 @@ for f = 1:nKare
         end
     end
     if kaliteRed
+        % Kalite RED ise 3. istasyonun kulesi kirmizi yanar.
         set(E.isik(3).kirmizi, 'FaceColor', [1.00 0.10 0.10]);
         set(E.isik(3).yesil,   'FaceColor', [0.05 0.30 0.08]);
         set(E.isik(3).turuncu, 'FaceColor', [0.35 0.22 0.03]);
     end
     % --- HUD ---
+    % HUD metnini olustur: her satir hattin o anki bir bilgisini gosterir.
     if analizYapildi, kontrol = kaliteMetin;
     elseif faz < 7,   kontrol = 'Bekliyor';
     else,             kontrol = 'Taranıyor...';
@@ -339,6 +406,7 @@ for f = 1:nKare
     if isfield(ayar, 'ekBilgi') && ~isempty(ayar.ekBilgi)
         hudSatir = [hudSatir, {'------------------------------'}, ayar.ekBilgi(f, :)];
     end
+    % Baslik: guvenlik olayi varsa uyari, yoksa o anki fazin aciklamasi.
     set(G.hud, 'String', hudSatir);
     if guv == 2
         title(ax, 'GÜVENLİK: Işık perdesi ihlal edildi - Robot 2 koruyucu durdurmada', 'FontSize', 14, 'Color', [0.8 0 0]);
@@ -347,10 +415,13 @@ for f = 1:nKare
     else
         title(ax, fazAdlari{faz}, 'FontSize', 14, 'Color', [0.1 0.15 0.3]);
     end
+    % Ekrani guncelle ve animasyonu gercek zamanla esitle: hesap hizli bittiyse
+    % kalan sure kadar bekle. Video aciksa kareyi videoya yaz.
     drawnow limitrate;
     pause(max(0, (f-1)*dt - toc(t0)));
     if VIDEO_KAYDET, writeVideo(vw, getframe(fig)); end
 end
+% Video dosyasi ancak close ile tamamlanir.
 if VIDEO_KAYDET, close(vw); fprintf('Video kaydedildi: %s\n', ayar.videoAdi); end
 
 end
